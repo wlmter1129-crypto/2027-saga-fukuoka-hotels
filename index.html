@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>佐賀 × 福岡 7天6夜 最終住宿全攻略</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <!-- 頁首 -->
+    <header class="site-header" role="banner">
+      <div class="header-top">
+        <div class="brand-area">
+          <div class="brand-illu" aria-hidden="true">
+            <svg viewBox="0 0 251 66" width="210" height="55" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="28" cy="20" r="10" fill="#F6D27A" stroke="#3E3A39" stroke-width="2.6"/>
+              <path d="M84 18C84 14 88 11 92 12C95 9 101 10 103 14C106 14 108 17 107 20H82C80 19 81 18 84 18Z" fill="#FFFFFF" stroke="#3E3A39" stroke-width="2.4" stroke-linejoin="round"/>
+              <path d="M52 54V37L46 37L55 29L64 37L58 37V54" fill="#FFFFFF" stroke="#3E3A39" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M44 42H66" stroke="#3E3A39" stroke-width="2.6" stroke-linecap="round"/>
+              <rect x="52" y="43" width="6" height="6" rx="1" fill="#A8D3E6" stroke="#3E3A39" stroke-width="2"/>
+              <path d="M122 30C120 26 123 23 121 19" stroke="#F2A497" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M131 29C129 25 132 22 130 18" stroke="#F2A497" stroke-width="2.5" stroke-linecap="round"/>
+              <rect x="112" y="34" width="30" height="20" rx="5" fill="#F2A497" stroke="#3E3A39" stroke-width="2.6"/>
+              <path d="M119 42H135" stroke="#FFFCF6" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M160 54V42C160 33 170 28 182 28C194 28 204 33 204 42V54" fill="#A8D3E6" stroke="#3E3A39" stroke-width="2.6" stroke-linejoin="round"/>
+              <path d="M168 54V43H196V54" fill="#FFFFFF" stroke="#3E3A39" stroke-width="2.2"/>
+              <circle cx="215" cy="22" r="3" fill="#F6D27A" stroke="#3E3A39" stroke-width="2"/>
+              <path d="M218 22V12L227 10V19" stroke="#3E3A39" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="224" cy="20" r="3" fill="#F2A497" stroke="#3E3A39" stroke-width="2"/>
+              <path d="M8 56H243" stroke="#3E3A39" stroke-width="3" stroke-linecap="round"/>
+              <g class="brand-train">
+                <rect x="74" y="40" width="32" height="14" rx="4" fill="#B9DAA5" stroke="#3E3A39" stroke-width="2.6"/>
+                <rect x="79" y="44" width="7" height="5" rx="1.5" fill="#FFFCF6" stroke="#3E3A39" stroke-width="1.8"/>
+                <rect x="90" y="44" width="7" height="5" rx="1.5" fill="#FFFCF6" stroke="#3E3A39" stroke-width="1.8"/>
+                <path d="M77 43H102" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
+                <circle cx="82" cy="56" r="3.2" fill="#FFFFFF" stroke="#3E3A39" stroke-width="2.4"/>
+                <circle cx="98" cy="56" r="3.2" fill="#FFFFFF" stroke="#3E3A39" stroke-width="2.4"/>
+              </g>
+            </svg>
+          </div>
+          <div class="title-block">
+            <h1>佐賀 × 福岡 7天6夜 最終住宿全攻略</h1>
+            <p class="trip-meta">
+              <span class="meta-pill">📅 2027.04.20–04.26（6晚）</span>
+              <span class="meta-pill">👥 2 位成人</span>
+              <span class="meta-pill">🏨 全 4 間一休最終定案</span>
+              <span class="meta-pill">💱 匯率 1 JPY = 0.2065 TWD</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <div class="cloud-sync-pill">
+            <button
+              type="button"
+              id="cloudSyncStatusBtn"
+              class="cloud-status-btn sync-off"
+              title="設定或檢視行前檢核表的 Google 試算表即時同步"
+            >
+              ☁️ 檢核同步：未設定
+            </button>
+            <button
+              type="button"
+              id="cloudSyncNowBtn"
+              class="cloud-refresh-btn"
+              title="立即與 Google 試算表同步檢核表"
+              aria-label="立即與 Google 試算表同步檢核表"
+              hidden
+            >
+              ↻
+            </button>
+          </div>
+
+          <button type="button" id="currencyToggleBtn" class="currency-btn" title="切換主要顯示幣別">
+            幣別：<strong>JPY 為主</strong>
+          </button>
+
+          <div class="budget-pill" aria-live="polite">
+            <div class="budget-text">
+              <span class="budget-label">4 間 6 晚住宿總計（2 人）</span>
+              <strong id="headerTotalCost" class="budget-amount">—</strong>
+            </div>
+            <button
+              type="button"
+              id="toggleBudgetBtn"
+              class="icon-eye-btn"
+              aria-label="顯示或隱藏住宿總金額"
+              aria-pressed="true"
+              title="切換金額顯示"
+            >
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <section class="alerts-strip" aria-label="總覽提醒與重點摘要">
+        <div class="alerts-grid" id="alertsContainer"></div>
+      </section>
+    </header>
+
+    <!-- 主工作區：左側地圖＋即時距離、右側飯店詳細攻略 -->
+    <main class="workspace" id="workspace">
+      <section class="mappanel" id="mappanel" aria-label="飯店地圖與周邊位置">
+        <div class="panel-header mapheading">
+          <div class="panel-title-group">
+            <span class="panel-badge">MAP</span>
+            <h2>飯店位置・車站・周邊美食景點</h2>
+          </div>
+          <div class="map-header-actions">
+            <button type="button" id="toggleLandmarksBtn" class="map-ctrl-btn active" aria-pressed="true">
+              顯示車站／美食景點
+            </button>
+            <button type="button" id="fitAllBtn" class="map-ctrl-btn">
+              全區縮放
+            </button>
+          </div>
+        </div>
+
+        <div class="map-region-bar">
+          <div class="map-region-group" role="group" aria-label="地圖區域切換">
+            <button type="button" class="region-zoom-btn active" data-stage="all">全行程 4 間</button>
+            <button type="button" class="region-zoom-btn" data-stage="saga">D1–2 佐賀</button>
+            <button type="button" class="region-zoom-btn" data-stage="ureshino">D3 嬉野</button>
+            <button type="button" class="region-zoom-btn" data-stage="karatsu">D4 唐津</button>
+            <button type="button" class="region-zoom-btn" data-stage="fukuoka">D5–6 福岡</button>
+          </div>
+          <div class="map-provider-group" role="group" aria-label="地圖圖源切換">
+            <button type="button" class="provider-btn active" data-provider="gsi">地理院淡色</button>
+            <button type="button" class="provider-btn" data-provider="esri">Esri街道</button>
+            <button type="button" class="provider-btn" data-provider="gmap">Google嵌入</button>
+          </div>
+        </div>
+
+        <div class="map-canvas-wrap">
+          <div id="map" class="leaflet-map" aria-label="互動式飯店位置地圖"></div>
+          <div id="gmapEmbedWrap" class="gmap-embed-wrap" hidden>
+            <iframe
+              id="gmapEmbedFrame"
+              class="gmap-embed-frame"
+              title="Google 地圖預覽"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+            ></iframe>
+          </div>
+          <div class="map-legend">
+            <span><i class="dot dot-hotel"></i> 已定案飯店</span>
+            <span><i class="dot dot-venue"></i> 演唱會場館</span>
+            <span><i class="dot dot-station"></i> 車站交通</span>
+            <span><i class="dot dot-spot"></i> 美食／景點</span>
+          </div>
+        </div>
+
+        <div class="routepanel" id="routepanel">
+          <button type="button" class="routepanel-header" id="routeToggleBtn" aria-expanded="true">
+            <span>🧭 聚焦飯店：周邊直線距離＆當日抵達方式</span>
+            <span class="collapse-chevron" aria-hidden="true">▾</span>
+          </button>
+          <div class="routepanel-body" id="routeDetailBody"></div>
+        </div>
+      </section>
+
+      <section class="calendarpanel" id="calendarpanel" aria-label="飯店完整攻略明細">
+        <div class="panel-header calendar-toolbar">
+          <div class="panel-title-group">
+            <span class="panel-badge badge-gold">HOTELS</span>
+            <h2>4 間最終住宿詳細攻略</h2>
+          </div>
+          <div class="view-mode-toggle" role="group" aria-label="切換檢視模式">
+            <button type="button" class="view-btn active" data-view="cards">完整攻略卡</button>
+            <button type="button" class="view-btn" data-view="table">4間總覽對照表</button>
+          </div>
+        </div>
+
+        <div class="stage-track-wrap">
+          <div class="stage-illust-track" aria-hidden="true">
+            <div class="stage-mover" id="stageMover">
+              <svg id="stageMiniSvg" viewBox="0 0 40 30" width="40" height="30" fill="none" xmlns="http://www.w3.org/2000/svg"></svg>
+            </div>
+          </div>
+          <div class="stage-tabs" role="tablist" aria-label="選擇飯店分段">
+            <button type="button" class="stage-tab active" role="tab" aria-selected="true" data-stage="all">
+              <span class="tab-day">6 晚全覽</span>
+              <span class="tab-city">全部 4 間</span>
+            </button>
+            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage="saga">
+              <span class="tab-day">4/20–22 (2晚)</span>
+              <span class="tab-city">Comfort 佐賀</span>
+            </button>
+            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage="ureshino">
+              <span class="tab-day">4/22–23 (1晚)</span>
+              <span class="tab-city">嬉野 華翠苑</span>
+            </button>
+            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage="karatsu">
+              <span class="tab-day">4/23–24 (1晚)</span>
+              <span class="tab-city">唐津 Riverside</span>
+            </button>
+            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage="fukuoka">
+              <span class="tab-day">4/24–26 (2晚)</span>
+              <span class="tab-city">西鉄 Croom</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="listings-container" id="listingsContainer"></div>
+      </section>
+    </main>
+
+    <!-- 底部固定綠色工具列 -->
+    <div class="floating-dock">
+      <div class="dock-menu" id="dockMenu" hidden>
+        <button type="button" class="dock-item" id="openBudgetModalBtn">💰 檢視 6 晚費用與稅金明細</button>
+        <button type="button" class="dock-item" id="openChecklistModalBtn">✅ 行前與入住注意事項檢核表</button>
+        <button type="button" class="dock-item" id="openCloudModalBtn">☁️ 檢核表 Google 試算表同步設定</button>
+        <button type="button" class="dock-item" id="copyCloudShareBtn">🔗 複製含檢核同步設定的分享網址</button>
+        <button type="button" class="dock-item" id="copyLineSummaryBtn">📋 複製 LINE 飯店懶人包給旅伴</button>
+      </div>
+      <div class="dock-pill-bar">
+        <button type="button" class="dock-summary-shortcut" id="quickBudgetBtn">
+          🏨 合計：<span id="dockTotalPreview">—</span>
+        </button>
+        <button
+          type="button"
+          class="dock-fab"
+          id="dockToggleBtn"
+          aria-expanded="false"
+          aria-controls="dockMenu"
+        >
+          <svg class="dock-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+          <span>攻略工具</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 費用與額外稅金明細 Modal -->
+    <div class="modal-backdrop" id="budgetModal" hidden role="dialog" aria-modal="true" aria-labelledby="budgetModalTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="budgetModalTitle">💰 6 晚住宿費用・每人分攤・額外稅金總覽</h3>
+          <button type="button" class="modal-close-btn" id="closeBudgetModalBtn" aria-label="關閉視窗">✕</button>
+        </div>
+        <div class="modal-body" id="budgetModalBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn-primary" id="modalCopyLineBtn">📋 複製 LINE 懶人包</button>
+          <button type="button" class="btn-secondary" id="closeBudgetModalBtn2">關閉</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 行前／入住實戰檢核表 Modal -->
+    <div class="modal-backdrop" id="checklistModal" hidden role="dialog" aria-modal="true" aria-labelledby="checklistModalTitle">
+      <div class="modal-card">
+        <div class="modal-header" style="background:var(--yellow);">
+          <h3 id="checklistModalTitle">✅ 入住報到＆行前實戰檢核表</h3>
+          <button type="button" class="modal-close-btn" id="closeChecklistModalBtn" aria-label="關閉視窗">✕</button>
+        </div>
+        <div class="modal-body" id="checklistModalBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="resetChecklistBtn">↺ 全部取消勾選</button>
+          <button type="button" class="btn-primary" id="closeChecklistModalBtn2">完成</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 檢核表 Google 試算表自動同步設定 Modal -->
+    <div class="modal-backdrop" id="cloudSyncModal" hidden role="dialog" aria-modal="true" aria-labelledby="cloudModalTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="cloudModalTitle">☁️ 行前檢核表 Google 試算表即時同步</h3>
+          <button type="button" class="modal-close-btn" id="closeCloudModalBtn" aria-label="關閉視窗">✕</button>
+        </div>
+        <div class="modal-body">
+          <p style="margin:0 0 10px;font-size:0.88rem;">
+            連結您自己的 Google 試算表後，網站與試算表皆由雲端 24 小時託管，<strong>不需任何電腦開機</strong>；您與旅伴勾選項目會即時推送並在前景每 <strong>10 秒自動雙向同步</strong>。
+          </p>
+
+          <div class="cloud-steps-box">
+            <strong>📋 快速設定步驟（約 2 分鐘，完全免費）</strong>
+            <ol>
+              <li>在 Google 雲端硬碟建立一份空白「Google 試算表」。</li>
+              <li>上方選單點 <strong>擴充功能 → Apps Script</strong>，清空編輯器預設內容。</li>
+              <li>點下方按鈕複製同步腳本（<code>Code.gs</code>）並貼上，按儲存：</li>
+            </ol>
+            <button type="button" class="btn-secondary" id="copyGasCodeBtn" style="margin-bottom:8px;">
+              📋 一鍵複製 Apps Script 程式碼（Code.gs）
+            </button>
+            <ol start="4">
+              <li>點右上 <strong>部署 → 新增部署作業 → 類型選「網頁應用程式」</strong>。</li>
+              <li>執行身分選「<strong>我</strong>」、誰可以存取務必選「<strong>所有人</strong>」，完成授權部署後複製網址貼到下方：</li>
+            </ol>
+          </div>
+
+          <label class="gas-label" for="gasUrlInput">Google Apps Script 網頁應用程式網址（Web App URL）</label>
+          <div class="gas-input-row">
+            <input
+              type="url"
+              id="gasUrlInput"
+              class="note-input"
+              placeholder="https://script.google.com/macros/s/.../exec"
+              autocomplete="off"
+            />
+          </div>
+          <p id="cloudModalStatus" class="cloud-modal-status">目前狀態：尚未設定（僅存於此裝置瀏覽器本機）</p>
+
+          <div id="shareSectionBox" class="share-section-box" hidden>
+            <label class="gas-label" for="publicSiteUrlInput">🌐 網站對外網址（已部署的公開網址，例如 GitHub Pages）</label>
+            <input
+              type="url"
+              id="publicSiteUrlInput"
+              class="note-input"
+              placeholder="https://你的GitHub帳號.github.io/2027-saga-fukuoka-hotels/"
+              autocomplete="off"
+            />
+            <label class="gas-label" for="shareUrlPreview" style="margin-top:8px;">🔗 產生給旅伴的分享網址預覽</label>
+            <div class="gas-input-row">
+              <input
+                type="text"
+                id="shareUrlPreview"
+                class="note-input"
+                readonly
+                aria-label="給旅伴的分享網址"
+              />
+              <button type="button" class="btn-secondary" id="copyPreviewUrlBtn" style="white-space:nowrap;">📋 複製</button>
+            </div>
+            <p id="shareLocalWarning" class="share-local-warning" hidden>
+              ⚠️ 目前分享網址為本機限定（127.0.0.1／localhost／file:），旅伴的手機會打不開！請先將「2027-saga-fukuoka-hotels」資料夾部署到 GitHub Pages，並將公開網址貼入上方「網站對外網址」欄位再複製。
+            </p>
+          </div>
+        </div>
+        <div class="modal-footer" style="flex-wrap:wrap;justify-content:space-between;">
+          <button type="button" class="btn-danger-outline" id="disconnectGasBtn" hidden>🔌 中斷雲端連線</button>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;">
+            <button type="button" class="btn-secondary" id="modalShareLinkBtn" hidden>🔗 複製分享網址給旅伴</button>
+            <button type="button" class="btn-primary" id="saveGasUrlBtn">✅ 儲存並立即同步</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
