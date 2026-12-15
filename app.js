@@ -65,6 +65,7 @@
     mapProvider: 'gsi', // 'gsi' | 'esri' | 'gmap'
     showBudget: true,
     showLandmarks: true,
+    collapseAllDetails: false,
     focusedHotelId: 'hotel-saga',
     checklistItems: storedChecklist.items,
     gasUrl: storedChecklist.gasUrl,
@@ -204,6 +205,29 @@
     return false;
   }
 
+  function formatVerifiedText(dateStr, prefix) {
+    const clean = typeof dateStr === 'string' ? dateStr.trim() : '';
+    const label = prefix ? `${prefix}：` : '';
+    return clean ? `${label}最後核對 ${clean}` : `${label}尚未標示（出發前再確認）`;
+  }
+
+  function renderVerifiedPillHtml(dateStr, label, { compact = false } = {}) {
+    const clean = typeof dateStr === 'string' ? dateStr.trim() : '';
+    const text = clean
+      ? `${label}：${compact ? clean : `最後核對 ${clean}`}`
+      : `${label}：${compact ? '尚未標示（出發前確認）' : '尚未標示（出發前再確認）'}`;
+    return `<span class="verified-date-pill ${clean ? 'is-verified' : ''}">🗓 ${escapeHtml(text)}</span>`;
+  }
+
+  function renderVerifiedMeta() {
+    const pill = document.getElementById('exchangeRateVerifiedPill');
+    if (!pill) return;
+    const exDate = DATA.dataVerified && DATA.dataVerified.exchangeRate;
+    const clean = typeof exDate === 'string' ? exDate.trim() : '';
+    pill.classList.toggle('is-verified', Boolean(clean));
+    pill.textContent = `🗓 ${formatVerifiedText(exDate, '匯率核對')}`;
+  }
+
   // ==================== Stage Mini SVG Illustrations ====================
   const STAGE_MINI_SVGS = {
     all: `
@@ -318,7 +342,9 @@
 
   function syncProviderButtons() {
     document.querySelectorAll('.provider-btn').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.provider === state.mapProvider);
+      const active = btn.dataset.provider === state.mapProvider;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
     });
   }
 
@@ -477,7 +503,9 @@
 
   function zoomMapToStage(stageId) {
     document.querySelectorAll('.region-zoom-btn').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.stage === stageId);
+      const active = btn.dataset.stage === stageId;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
     });
     if (!map || state.mapProvider === 'gmap') return;
 
@@ -574,12 +602,28 @@
   }
 
   // ==================== Hotel Cards & Comparison Table ====================
+  function renderDetailAccordion({ tone = 'washi', fullSpan = false, open = true, titleHtml, contentHtml }) {
+    return `
+      <details class="detail-card detail-accordion tone-${tone} ${fullSpan ? 'full-span' : ''}" ${open ? 'open' : ''}>
+        <summary class="detail-summary">
+          <span class="detail-summary-title">${titleHtml}</span>
+          <span class="detail-chevron" aria-hidden="true">▾</span>
+        </summary>
+        <div class="detail-accordion-body">
+          ${contentHtml}
+        </div>
+      </details>
+    `;
+  }
+
   function renderHotelCard(hotel) {
     const isFocused = state.focusedHotelId === hotel.id;
     const totalFmt = formatDualPrice(hotel.totalJpy);
     const perPersonFmt = formatDualPrice(Math.round(hotel.totalJpy / DATA.guests));
     const perNightFmt = formatDualPrice(Math.round(hotel.totalJpy / hotel.nights));
     const gmapUrl = `https://www.google.com/maps/search/?api=1&query=${hotel.lat},${hotel.lng}`;
+    const v = hotel.verifiedDates || {};
+    const openDetails = !state.collapseAllDetails;
 
     const ratingBadge = hotel.rating
       ? `<span class="rating-badge">一休 ★ ${hotel.rating.toFixed(2)}（${hotel.reviewCount}則）</span>`
@@ -620,6 +664,12 @@
               <strong>方案：</strong>${escapeHtml(hotel.planName)}<br/>
               <strong>房型：</strong>${escapeHtml(hotel.roomName)}（${escapeHtml(hotel.bedConfig)}）
             </div>
+            <div class="hotel-verify-strip" aria-label="資料最後核對狀態">
+              ${renderVerifiedPillHtml(v.price, '房價', { compact: true })}
+              ${renderVerifiedPillHtml(v.cancellation, '取消期限', { compact: true })}
+              ${renderVerifiedPillHtml(v.hoursAndRules, '營業時間／規定', { compact: true })}
+              ${renderVerifiedPillHtml(v.facilities, '設施／停車', { compact: true })}
+            </div>
           </div>
         </div>
 
@@ -642,115 +692,154 @@
           </div>
         </div>
         <p class="price-note-line">
-          💰 ${escapeHtml(hotel.priceNote)}
+          💰 ${escapeHtml(hotel.priceNote)} ${renderVerifiedPillHtml(v.price, '房價核對')}
           ${hotel.urlNote ? `<br/>ℹ️ ${escapeHtml(hotel.urlNote)}` : ''}
         </p>
 
-        <!-- 詳細資訊網格（涵蓋全部指定項目） -->
+        <!-- 詳細資訊網格（支援個別收合與全部展開／收合） -->
         <div class="info-sections-grid">
-          <!-- 1. 鄰近大眾交通 -->
-          <div class="detail-card tone-aqua">
-            <h4>🚆 鄰近大眾交通工具（JR／地鐵／巴士）</h4>
-            <ul class="detail-list">
-              ${hotel.nearbyTransit.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}
-            </ul>
-          </div>
+          ${renderDetailAccordion({
+            tone: 'aqua',
+            open: openDetails,
+            titleHtml: '🚆 鄰近大眾交通工具（JR／地鐵／巴士）',
+            contentHtml: `
+              <ul class="detail-list">
+                ${hotel.nearbyTransit.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}
+              </ul>
+            `
+          })}
 
-          <!-- 2. 依照當時行程如何抵達 -->
-          <div class="detail-card tone-green">
-            <h4>🧭 依當時行程如何抵達與離開</h4>
-            <ul class="detail-list">
-              ${hotel.itineraryArrival
-                .map(
-                  (a) => `<li><strong>${escapeHtml(a.when)}：</strong>${escapeHtml(a.route)}</li>`
-                )
-                .join('')}
-            </ul>
-          </div>
+          ${renderDetailAccordion({
+            tone: 'green',
+            open: openDetails,
+            titleHtml: '🧭 依當時行程如何抵達與離開',
+            contentHtml: `
+              <ul class="detail-list">
+                ${hotel.itineraryArrival
+                  .map(
+                    (a) => `<li><strong>${escapeHtml(a.when)}：</strong>${escapeHtml(a.route)}</li>`
+                  )
+                  .join('')}
+              </ul>
+            `
+          })}
 
-          <!-- 3. 入住退房時間、報到與護照規定 -->
-          <div class="detail-card tone-yellow full-span">
-            <h4>
-              🕒 入住／退房時間與報到・護照規定
+          ${renderDetailAccordion({
+            tone: 'yellow',
+            fullSpan: true,
+            open: openDetails,
+            titleHtml: `
+              🕒 入住／退房時間與報到・取消・護照規定
               <span class="time-pill pill-in">入住：${escapeHtml(hotel.checkInTime)}</span>
               <span class="time-pill pill-out">退房：${escapeHtml(hotel.checkOutTime)}</span>
               <span class="time-pill">免費取消：${escapeHtml(hotel.cancellation)}</span>
-            </h4>
-            <ul class="detail-list">
-              ${hotel.checkInRules.map((r) => `<li>${escapeHtml(r)}</li>`).join('')}
-              <li><strong>🛂 護照／證件照片規定：</strong>${escapeHtml(hotel.passportRule)}</li>
-            </ul>
-          </div>
+            `,
+            contentHtml: `
+              <div class="section-verify-row">
+                ${renderVerifiedPillHtml(v.hoursAndRules, '入住／退房與營業時間核對')}
+                ${renderVerifiedPillHtml(v.cancellation, '取消期限核對')}
+              </div>
+              <ul class="detail-list">
+                ${hotel.checkInRules.map((r) => `<li>${escapeHtml(r)}</li>`).join('')}
+                <li><strong>🛂 護照／證件照片規定：</strong>${escapeHtml(hotel.passportRule)}</li>
+              </ul>
+            `
+          })}
 
-          <!-- 4. 停車資訊 -->
-          <div class="detail-card tone-washi">
-            <h4>🚗 停車資訊（館內或周邊停車場）</h4>
-            <p><strong>${escapeHtml(hotel.parkingInfo.summary)}</strong></p>
-            <ul class="detail-list">
-              ${hotel.parkingInfo.details.map((d) => `<li>${escapeHtml(d)}</li>`).join('')}
-            </ul>
-          </div>
+          ${renderDetailAccordion({
+            tone: 'washi',
+            open: openDetails,
+            titleHtml: '🚗 停車資訊（館內或周邊停車場）',
+            contentHtml: `
+              <p><strong>${escapeHtml(hotel.parkingInfo.summary)}</strong></p>
+              <ul class="detail-list">
+                ${hotel.parkingInfo.details.map((d) => `<li>${escapeHtml(d)}</li>`).join('')}
+              </ul>
+            `
+          })}
 
-          <!-- 5. 自行車租借資訊 -->
-          <div class="detail-card tone-washi">
-            <h4>🚲 自行車租借資訊</h4>
-            <p><strong>飯店提供：</strong>${escapeHtml(hotel.bikeRental.hotel)}</p>
-            <ul class="detail-list">
-              ${hotel.bikeRental.city.map((c) => `<li>${escapeHtml(c)}</li>`).join('')}
-            </ul>
-          </div>
+          ${renderDetailAccordion({
+            tone: 'washi',
+            open: openDetails,
+            titleHtml: '🚲 自行車租借資訊',
+            contentHtml: `
+              <p><strong>飯店提供：</strong>${escapeHtml(hotel.bikeRental.hotel)}</p>
+              <ul class="detail-list">
+                ${hotel.bikeRental.city.map((c) => `<li>${escapeHtml(c)}</li>`).join('')}
+              </ul>
+            `
+          })}
 
-          <!-- 6. 附近美食與景點距離 -->
-          <div class="detail-card tone-washi full-span">
-            <h4>🍜 附近美食與景點距離</h4>
-            <div class="food-spot-list">
-              ${hotel.nearbyFoodAndSpots
-                .map(
-                  (f) => `
-                <div class="food-spot-item">
-                  <span class="spot-tag">${escapeHtml(f.type)}</span>
-                  <strong>${escapeHtml(f.name)}</strong>
-                  <span class="spot-dist">${escapeHtml(f.dist)}</span>
-                  <span style="color:var(--ink-muted);">— ${escapeHtml(f.desc)}</span>
-                </div>
-              `
-                )
-                .join('')}
-            </div>
-          </div>
+          ${renderDetailAccordion({
+            tone: 'washi',
+            fullSpan: true,
+            open: openDetails,
+            titleHtml: '🍜 附近美食與景點距離',
+            contentHtml: `
+              <div class="food-spot-list">
+                ${hotel.nearbyFoodAndSpots
+                  .map(
+                    (f) => `
+                  <div class="food-spot-item">
+                    <span class="spot-tag">${escapeHtml(f.type)}</span>
+                    <strong>${escapeHtml(f.name)}</strong>
+                    <span class="spot-dist">${escapeHtml(f.dist)}</span>
+                    <span style="color:var(--ink-muted);">— ${escapeHtml(f.desc)}</span>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+            `
+          })}
 
-          <!-- 7. 飯店設施與備品注意事項 -->
-          <div class="detail-card tone-washi full-span">
-            <h4>🛋️ 飯店設施＆備品注意事項</h4>
-            <p><strong>公共與網路設施：</strong>${escapeHtml(hotel.facilities.summary)}</p>
-            <p><strong>客房內配備：</strong>${escapeHtml(hotel.facilities.inRoom)}</p>
-            <ul class="detail-list">
-              ${hotel.facilities.amenityNotes.map((n) => `<li>${escapeHtml(n)}</li>`).join('')}
-            </ul>
-          </div>
+          ${renderDetailAccordion({
+            tone: 'washi',
+            fullSpan: true,
+            open: openDetails,
+            titleHtml: '🛋️ 飯店設施＆備品注意事項',
+            contentHtml: `
+              <div class="section-verify-row">
+                ${renderVerifiedPillHtml(v.facilities, '設施／備品與開放時段核對')}
+              </div>
+              <p><strong>公共與網路設施：</strong>${escapeHtml(hotel.facilities.summary)}</p>
+              <p><strong>客房內配備：</strong>${escapeHtml(hotel.facilities.inRoom)}</p>
+              <ul class="detail-list">
+                ${hotel.facilities.amenityNotes.map((n) => `<li>${escapeHtml(n)}</li>`).join('')}
+              </ul>
+            `
+          })}
 
-          <!-- 8. 特色體驗與加購服務（無則自動隱藏） -->
           ${
             hasSpecial
-              ? `
-            <div class="detail-card tone-aqua">
-              <h4>✨ 飯店特色體驗與加購服務</h4>
-              <ul class="detail-list">
-                ${hotel.specialExperiences.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}
-              </ul>
-            </div>
-          `
+              ? renderDetailAccordion({
+                  tone: 'aqua',
+                  open: openDetails,
+                  titleHtml: '✨ 飯店特色體驗與加購服務',
+                  contentHtml: `
+                    <ul class="detail-list">
+                      ${hotel.specialExperiences.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}
+                    </ul>
+                  `
+                })
               : ''
           }
 
-          <!-- 9. 餐點與額外稅費 -->
-          <div class="detail-card tone-coral ${hasSpecial ? '' : 'full-span'}">
-            <h4>🍽️ 餐點說明＆🧾 額外費用／稅金</h4>
-            <p><strong>餐點方案（${escapeHtml(hotel.meals.badge)}）：</strong>${escapeHtml(hotel.meals.details)}</p>
-            <ul class="detail-list">
-              ${hotel.extraFeesAndTaxes.map((e) => `<li>${escapeHtml(e)}</li>`).join('')}
-            </ul>
-          </div>
+          ${renderDetailAccordion({
+            tone: 'coral',
+            fullSpan: !hasSpecial,
+            open: openDetails,
+            titleHtml: '🍽️ 餐點說明＆🧾 額外費用／稅金',
+            contentHtml: `
+              <div class="section-verify-row">
+                ${renderVerifiedPillHtml(v.hoursAndRules, '餐點供餐時段核對')}
+              </div>
+              <p><strong>餐點方案（${escapeHtml(hotel.meals.badge)}）：</strong>${escapeHtml(hotel.meals.details)}</p>
+              <ul class="detail-list">
+                ${hotel.extraFeesAndTaxes.map((e) => `<li>${escapeHtml(e)}</li>`).join('')}
+              </ul>
+            `
+          })}
         </div>
 
         <div class="hotel-card-actions">
@@ -783,12 +872,24 @@
         }
       },
       {
+        label: '資料核對日期',
+        render: (h) => {
+          const v = h.verifiedDates || {};
+          return [
+            renderVerifiedPillHtml(v.price, '房價', { compact: true }),
+            renderVerifiedPillHtml(v.cancellation, '取消期限', { compact: true }),
+            renderVerifiedPillHtml(v.hoursAndRules, '營業時間', { compact: true }),
+            renderVerifiedPillHtml(v.facilities, '設施／停車', { compact: true })
+          ].join('<br>');
+        }
+      },
+      {
         label: '鄰近大眾交通',
         render: (h) => h.nearbyTransit.map((t) => `• ${escapeHtml(t)}`).join('<br>')
       },
       {
         label: 'IN／OUT 與規定',
-        render: (h) => `<strong>IN ${escapeHtml(h.checkInTime)} ／ OUT ${escapeHtml(h.checkOutTime)}</strong><br><small>${escapeHtml(h.checkInRules[0])}</small>`
+        render: (h) => `<strong>IN ${escapeHtml(h.checkInTime)} ／ OUT ${escapeHtml(h.checkOutTime)}</strong><br><small>${escapeHtml(h.checkInRules[0])}</small><br><small>取消：${escapeHtml(h.cancellation)}</small>`
       },
       {
         label: '護照規定',
@@ -850,6 +951,14 @@
     `;
   }
 
+  function syncDetailsToggleBtn() {
+    const btn = document.getElementById('toggleAllDetailsBtn');
+    if (!btn) return;
+    btn.hidden = state.viewMode === 'table';
+    btn.setAttribute('aria-pressed', String(state.collapseAllDetails));
+    btn.textContent = state.collapseAllDetails ? '▾ 展開各段明細' : '▴ 收合各段明細';
+  }
+
   function renderHotels() {
     const container = document.getElementById('listingsContainer');
     const list =
@@ -857,6 +966,7 @@
         ? DATA.hotels
         : DATA.hotels.filter((h) => h.stageId === state.activeStage);
 
+    syncDetailsToggleBtn();
     if (state.viewMode === 'table') {
       container.innerHTML = renderCompareTable(list);
       return;
@@ -1151,18 +1261,26 @@
     const perPersonJpy = Math.round(grandTotalJpy / DATA.guests);
     const totalFmt = formatDualPrice(grandTotalJpy);
     const perFmt = formatDualPrice(perPersonJpy);
+    const exDate = DATA.dataVerified && DATA.dataVerified.exchangeRate;
 
     document.getElementById('budgetModalBody').innerHTML = `
+      <p style="margin:0 0 10px;font-size:0.82rem;color:var(--ink-muted);">
+        參考匯率：1 JPY = ${escapeHtml(String(DATA.exchangeRate))} TWD ｜ ${renderVerifiedPillHtml(exDate, '匯率核對')}
+      </p>
       ${DATA.hotels
         .map((h) => {
           const t = formatDualPrice(h.totalJpy);
           const p = formatDualPrice(Math.round(h.totalJpy / DATA.guests));
+          const v = h.verifiedDates || {};
           return `
             <div class="summary-row">
               <div>
                 <strong>${escapeHtml(h.orderBadge)}｜${escapeHtml(h.nameJp)}</strong>
                 <div style="font-size:0.8rem;color:var(--ink-muted);">
                   ${escapeHtml(h.meals.badge)} ｜ ${escapeHtml(h.extraFeesAndTaxes[0])}
+                </div>
+                <div style="margin-top:4px;">
+                  ${renderVerifiedPillHtml(v.price, '房價核對', { compact: true })}
                 </div>
               </div>
               <div style="text-align:right;flex-shrink:0;">
@@ -1227,9 +1345,16 @@
   }
 
   function renderChecklistModal() {
+    const bodyEl = document.getElementById('checklistModalBody');
+    const activeEl = document.activeElement;
+    const focusChkId =
+      activeEl && bodyEl.contains(activeEl) && activeEl.dataset ? activeEl.dataset.chkId : null;
+    const focusAction =
+      activeEl && bodyEl.contains(activeEl) && activeEl.dataset ? activeEl.dataset.action : null;
+
     const doneCount = getCheckedCount();
     const totalCount = DATA.checklist.length;
-    document.getElementById('checklistModalBody').innerHTML = `
+    bodyEl.innerHTML = `
       ${renderChecklistBannerHtml()}
       <p style="margin:0 0 10px;font-size:0.84rem;color:var(--ink-muted);">
         已完成 ${doneCount} / ${totalCount} 項（${state.gasUrl ? '勾選將立即上傳並與旅伴同步' : '勾選狀態暫存於此裝置瀏覽器本機'}）
@@ -1246,6 +1371,14 @@
         })
         .join('')}
     `;
+
+    if (focusChkId) {
+      const restored = bodyEl.querySelector(`input[data-chk-id="${focusChkId}"]`);
+      if (restored) restored.focus();
+    } else if (focusAction) {
+      const restored = bodyEl.querySelector(`button[data-action="${focusAction}"]`);
+      if (restored) restored.focus();
+    }
   }
 
   function buildLineSummaryText() {
@@ -1321,31 +1454,62 @@
       body.hidden = expanded;
     });
 
-    document.querySelectorAll('.stage-tab').forEach((tab) => {
-      tab.addEventListener('click', () => {
-        const nextStage = tab.dataset.stage;
-        state.activeStage = nextStage;
+    const stageTabs = Array.from(document.querySelectorAll('.stage-tab'));
+    const listingsPanel = document.getElementById('listingsContainer');
 
-        document.querySelectorAll('.stage-tab').forEach((t) => {
-          const active = t.dataset.stage === nextStage;
-          t.classList.toggle('active', active);
-          t.setAttribute('aria-selected', String(active));
-        });
+    function activateStageTab(nextStage, { focusTab = false } = {}) {
+      state.activeStage = nextStage;
+      let activeTabEl = null;
 
-        tab.classList.remove('bouncing');
-        void tab.offsetWidth;
-        tab.classList.add('bouncing');
+      stageTabs.forEach((t) => {
+        const active = t.dataset.stage === nextStage;
+        t.classList.toggle('active', active);
+        t.setAttribute('aria-selected', String(active));
+        t.setAttribute('tabindex', active ? '0' : '-1');
+        if (active) activeTabEl = t;
+      });
 
-        updateStageMiniIllust(nextStage, true);
-        if (nextStage !== 'all') {
-          const match = DATA.hotels.find((h) => h.stageId === nextStage);
-          if (match) state.focusedHotelId = match.id;
+      if (activeTabEl) {
+        if (listingsPanel && activeTabEl.id) {
+          listingsPanel.setAttribute('aria-labelledby', activeTabEl.id);
         }
-        renderHotels();
-        renderRouteDetailPanel();
-        renderMapMarkers();
-        zoomMapToStage(nextStage);
-        if (state.mapProvider === 'gmap') updateGoogleEmbedUrl();
+        activeTabEl.classList.remove('bouncing');
+        void activeTabEl.offsetWidth;
+        activeTabEl.classList.add('bouncing');
+        if (focusTab) activeTabEl.focus();
+      }
+
+      updateStageMiniIllust(nextStage, true);
+      if (nextStage !== 'all') {
+        const match = DATA.hotels.find((h) => h.stageId === nextStage);
+        if (match) state.focusedHotelId = match.id;
+      }
+      renderHotels();
+      renderRouteDetailPanel();
+      renderMapMarkers();
+      zoomMapToStage(nextStage);
+      if (state.mapProvider === 'gmap') updateGoogleEmbedUrl();
+    }
+
+    stageTabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => {
+        activateStageTab(tab.dataset.stage);
+      });
+
+      tab.addEventListener('keydown', (e) => {
+        let targetIdx = -1;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          targetIdx = (idx + 1) % stageTabs.length;
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          targetIdx = (idx - 1 + stageTabs.length) % stageTabs.length;
+        } else if (e.key === 'Home') {
+          targetIdx = 0;
+        } else if (e.key === 'End') {
+          targetIdx = stageTabs.length - 1;
+        }
+        if (targetIdx === -1) return;
+        e.preventDefault();
+        activateStageTab(stageTabs[targetIdx].dataset.stage, { focusTab: true });
       });
     });
 
@@ -1353,11 +1517,25 @@
       btn.addEventListener('click', () => {
         state.viewMode = btn.dataset.view;
         document.querySelectorAll('.view-btn').forEach((b) => {
-          b.classList.toggle('active', b.dataset.view === state.viewMode);
+          const active = b.dataset.view === state.viewMode;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', String(active));
         });
         renderHotels();
       });
     });
+
+    const toggleAllDetailsBtn = document.getElementById('toggleAllDetailsBtn');
+    if (toggleAllDetailsBtn) {
+      toggleAllDetailsBtn.addEventListener('click', () => {
+        state.collapseAllDetails = !state.collapseAllDetails;
+        const container = document.getElementById('listingsContainer');
+        container.querySelectorAll('details.detail-accordion').forEach((el) => {
+          el.open = !state.collapseAllDetails;
+        });
+        syncDetailsToggleBtn();
+      });
+    }
 
     document.getElementById('listingsContainer').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-action="focus-map"]');
@@ -1368,15 +1546,26 @@
       }
     });
 
-    // Dock & Modals
+    // Dock & Modals (含完整焦點管理與 Escape 關閉)
     const dockToggle = document.getElementById('dockToggleBtn');
     const dockMenu = document.getElementById('dockMenu');
+    let activeModalEl = null;
+    let lastFocusedBeforeModal = null;
 
     dockToggle.addEventListener('click', () => {
       const open = dockMenu.hidden;
       dockMenu.hidden = !open;
       dockToggle.setAttribute('aria-expanded', String(open));
     });
+
+    function getFocusableElements(container) {
+      if (!container) return [];
+      const selector =
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+      return Array.from(container.querySelectorAll(selector)).filter(
+        (el) => !el.closest('[hidden]') && el.getClientRects().length > 0
+      );
+    }
 
     function syncModalBodyState() {
       const anyOpen = ['budgetModal', 'checklistModal', 'cloudSyncModal'].some((id) => {
@@ -1386,49 +1575,135 @@
       document.body.classList.toggle('modal-open', anyOpen);
     }
 
-    function openBudgetModal() {
-      renderBudgetModal();
-      document.getElementById('budgetModal').hidden = false;
+    function openModalElement(modalEl, triggerEl) {
+      if (!modalEl) return;
+      const candidateTrigger = triggerEl || document.activeElement;
+      if (!activeModalEl) {
+        lastFocusedBeforeModal =
+          candidateTrigger && !dockMenu.contains(candidateTrigger) ? candidateTrigger : dockToggle;
+      }
+
+      ['budgetModal', 'checklistModal', 'cloudSyncModal'].forEach((id) => {
+        const other = document.getElementById(id);
+        if (other && other !== modalEl) other.hidden = true;
+      });
+
+      modalEl.hidden = false;
+      activeModalEl = modalEl;
       syncModalBodyState();
       dockMenu.hidden = true;
       dockToggle.setAttribute('aria-expanded', 'false');
+
+      requestAnimationFrame(() => {
+        if (activeModalEl !== modalEl || modalEl.hidden) return;
+        if (modalEl.contains(document.activeElement) && document.activeElement !== modalEl) return;
+        const card = modalEl.querySelector('.modal-card');
+        if (card) {
+          card.focus();
+        } else {
+          const focusables = getFocusableElements(modalEl);
+          if (focusables.length > 0) focusables[0].focus();
+        }
+      });
+    }
+
+    function closeModalElement(modalEl, { restoreFocus = true } = {}) {
+      if (!modalEl) return;
+      const wasActive = activeModalEl === modalEl;
+      modalEl.hidden = true;
+      if (wasActive) activeModalEl = null;
+      syncModalBodyState();
+
+      if (restoreFocus && wasActive) {
+        const target = lastFocusedBeforeModal;
+        lastFocusedBeforeModal = null;
+        if (
+          target &&
+          document.body.contains(target) &&
+          !target.closest('[hidden]') &&
+          target.getClientRects().length > 0
+        ) {
+          target.focus();
+        } else {
+          dockToggle.focus();
+        }
+      }
+    }
+
+    function openBudgetModal(e) {
+      renderBudgetModal();
+      openModalElement(document.getElementById('budgetModal'), e && e.currentTarget);
     }
 
     function closeBudgetModal() {
-      document.getElementById('budgetModal').hidden = true;
-      syncModalBodyState();
+      closeModalElement(document.getElementById('budgetModal'));
     }
 
-    function openChecklistModal() {
+    function openChecklistModal(e) {
       renderChecklistModal();
-      document.getElementById('checklistModal').hidden = false;
-      syncModalBodyState();
-      dockMenu.hidden = true;
-      dockToggle.setAttribute('aria-expanded', 'false');
+      openModalElement(document.getElementById('checklistModal'), e && e.currentTarget);
       if (state.gasUrl) {
         syncChecklistWithCloud({ push: false, silent: true });
       }
     }
 
     function closeChecklistModal() {
-      document.getElementById('checklistModal').hidden = true;
-      syncModalBodyState();
+      closeModalElement(document.getElementById('checklistModal'));
     }
 
     const cloudModal = document.getElementById('cloudSyncModal');
-    function openCloudModal() {
-      closeChecklistModal();
+    function openCloudModal(e) {
       updateCloudStatusUi();
-      cloudModal.hidden = false;
-      syncModalBodyState();
-      dockMenu.hidden = true;
-      dockToggle.setAttribute('aria-expanded', 'false');
+      openModalElement(cloudModal, e && e.currentTarget);
     }
 
     function closeCloudModal() {
-      cloudModal.hidden = true;
-      syncModalBodyState();
+      closeModalElement(cloudModal);
     }
+
+    document.addEventListener('keydown', (e) => {
+      if (activeModalEl && !activeModalEl.hidden) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeModalElement(activeModalEl);
+          return;
+        }
+        if (e.key === 'Tab') {
+          const focusables = getFocusableElements(activeModalEl);
+          if (focusables.length === 0) {
+            e.preventDefault();
+            return;
+          }
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          const active = document.activeElement;
+          const card = activeModalEl.querySelector('.modal-card');
+
+          if (!activeModalEl.contains(active)) {
+            e.preventDefault();
+            first.focus();
+            return;
+          }
+          if (e.shiftKey) {
+            if (active === first || active === card) {
+              e.preventDefault();
+              last.focus();
+            }
+          } else if (active === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+        return;
+      }
+
+      if (e.key === 'Escape' && !dockMenu.hidden) {
+        e.preventDefault();
+        dockMenu.hidden = true;
+        dockToggle.setAttribute('aria-expanded', 'false');
+        dockToggle.focus();
+      }
+    });
 
     document.getElementById('quickBudgetBtn').addEventListener('click', openBudgetModal);
     document.getElementById('openBudgetModalBtn').addEventListener('click', openBudgetModal);
@@ -1613,6 +1888,7 @@
   initCloudSyncFromUrl();
   updateCloudStatusUi();
   updateChecklistDockBadge();
+  renderVerifiedMeta();
   renderHighlightsStrip();
   renderBudgetSummary();
   renderHotels();

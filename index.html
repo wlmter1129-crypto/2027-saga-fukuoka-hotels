@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>佐賀 × 福岡 7天6夜 最終住宿全攻略</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="shortcut icon" type="image/svg+xml" href="favicon.svg" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -52,6 +54,7 @@
               <span class="meta-pill">👥 2 位成人</span>
               <span class="meta-pill">🏨 全 4 間一休最終定案</span>
               <span class="meta-pill">💱 匯率 1 JPY = 0.2065 TWD</span>
+              <span class="meta-pill verified-pill" id="exchangeRateVerifiedPill">🗓 匯率核對：尚未標示（出發前再確認）</span>
             </p>
           </div>
         </div>
@@ -129,16 +132,16 @@
 
         <div class="map-region-bar">
           <div class="map-region-group" role="group" aria-label="地圖區域切換">
-            <button type="button" class="region-zoom-btn active" data-stage="all">全行程 4 間</button>
-            <button type="button" class="region-zoom-btn" data-stage="saga">D1–2 佐賀</button>
-            <button type="button" class="region-zoom-btn" data-stage="ureshino">D3 嬉野</button>
-            <button type="button" class="region-zoom-btn" data-stage="karatsu">D4 唐津</button>
-            <button type="button" class="region-zoom-btn" data-stage="fukuoka">D5–6 福岡</button>
+            <button type="button" class="region-zoom-btn active" aria-pressed="true" data-stage="all">全行程 4 間</button>
+            <button type="button" class="region-zoom-btn" aria-pressed="false" data-stage="saga">D1–2 佐賀</button>
+            <button type="button" class="region-zoom-btn" aria-pressed="false" data-stage="ureshino">D3 嬉野</button>
+            <button type="button" class="region-zoom-btn" aria-pressed="false" data-stage="karatsu">D4 唐津</button>
+            <button type="button" class="region-zoom-btn" aria-pressed="false" data-stage="fukuoka">D5–6 福岡</button>
           </div>
           <div class="map-provider-group" role="group" aria-label="地圖圖源切換">
-            <button type="button" class="provider-btn active" data-provider="gsi">地理院淡色</button>
-            <button type="button" class="provider-btn" data-provider="esri">Esri街道</button>
-            <button type="button" class="provider-btn" data-provider="gmap">Google嵌入</button>
+            <button type="button" class="provider-btn active" aria-pressed="true" data-provider="gsi">地理院淡色</button>
+            <button type="button" class="provider-btn" aria-pressed="false" data-provider="esri">Esri街道</button>
+            <button type="button" class="provider-btn" aria-pressed="false" data-provider="gmap">Google嵌入</button>
           </div>
         </div>
 
@@ -162,11 +165,14 @@
         </div>
 
         <div class="routepanel" id="routepanel">
-          <button type="button" class="routepanel-header" id="routeToggleBtn" aria-expanded="true">
+          <button type="button" class="routepanel-header" id="routeToggleBtn" aria-expanded="true" aria-controls="routeDetailBody">
             <span>🧭 聚焦飯店：周邊直線距離＆當日抵達方式</span>
-            <span class="collapse-chevron" aria-hidden="true">▾</span>
+            <span class="routepanel-header-right">
+              <span class="scroll-region-pill" aria-hidden="true">↕ 左區可捲動</span>
+              <span class="collapse-chevron" aria-hidden="true">▾</span>
+            </span>
           </button>
-          <div class="routepanel-body" id="routeDetailBody"></div>
+          <div class="routepanel-body" id="routeDetailBody" tabindex="0" aria-label="聚焦飯店周邊距離與交通細節"></div>
         </div>
       </section>
 
@@ -177,8 +183,8 @@
             <h2>4 間最終住宿詳細攻略</h2>
           </div>
           <div class="view-mode-toggle" role="group" aria-label="切換檢視模式">
-            <button type="button" class="view-btn active" data-view="cards">完整攻略卡</button>
-            <button type="button" class="view-btn" data-view="table">4間總覽對照表</button>
+            <button type="button" class="view-btn active" aria-pressed="true" data-view="cards">完整攻略卡</button>
+            <button type="button" class="view-btn" aria-pressed="false" data-view="table">4間總覽對照表</button>
           </div>
         </div>
 
@@ -189,30 +195,39 @@
             </div>
           </div>
           <div class="stage-tabs" role="tablist" aria-label="選擇飯店分段">
-            <button type="button" class="stage-tab active" role="tab" aria-selected="true" data-stage="all">
+            <button type="button" id="stageTab-all" class="stage-tab active" role="tab" aria-selected="true" aria-controls="listingsContainer" tabindex="0" data-stage="all">
               <span class="tab-day">6 晚全覽</span>
               <span class="tab-city">全部 4 間</span>
             </button>
-            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage="saga">
+            <button type="button" id="stageTab-saga" class="stage-tab" role="tab" aria-selected="false" aria-controls="listingsContainer" tabindex="-1" data-stage="saga">
               <span class="tab-day">4/20–22 (2晚)</span>
               <span class="tab-city">Comfort 佐賀</span>
             </button>
-            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage="ureshino">
+            <button type="button" id="stageTab-ureshino" class="stage-tab" role="tab" aria-selected="false" aria-controls="listingsContainer" tabindex="-1" data-stage="ureshino">
               <span class="tab-day">4/22–23 (1晚)</span>
               <span class="tab-city">嬉野 華翠苑</span>
             </button>
-            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage="karatsu">
+            <button type="button" id="stageTab-karatsu" class="stage-tab" role="tab" aria-selected="false" aria-controls="listingsContainer" tabindex="-1" data-stage="karatsu">
               <span class="tab-day">4/23–24 (1晚)</span>
               <span class="tab-city">唐津 Riverside</span>
             </button>
-            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage="fukuoka">
+            <button type="button" id="stageTab-fukuoka" class="stage-tab" role="tab" aria-selected="false" aria-controls="listingsContainer" tabindex="-1" data-stage="fukuoka">
               <span class="tab-day">4/24–26 (2晚)</span>
               <span class="tab-city">西鉄 Croom</span>
             </button>
           </div>
+          <div class="scroll-guide-bar" id="scrollGuideBar">
+            <span class="scroll-guide-text">
+              <span class="desktop-only-hint">↕ 右區可獨立捲動（先向下滑過頁首摘要即可同時鎖定地圖與本區）</span>
+              <span class="mobile-only-hint">📖 點各段落標題可自由收合／展開</span>
+            </span>
+            <button type="button" id="toggleAllDetailsBtn" class="btn-mini" aria-pressed="false">
+              ▴ 收合各段明細
+            </button>
+          </div>
         </div>
 
-        <div class="listings-container" id="listingsContainer"></div>
+        <div class="listings-container" id="listingsContainer" role="tabpanel" aria-labelledby="stageTab-all" tabindex="0"></div>
       </section>
     </main>
 
@@ -246,7 +261,7 @@
 
     <!-- 費用與額外稅金明細 Modal -->
     <div class="modal-backdrop" id="budgetModal" hidden role="dialog" aria-modal="true" aria-labelledby="budgetModalTitle">
-      <div class="modal-card">
+      <div class="modal-card" tabindex="-1">
         <div class="modal-header">
           <h3 id="budgetModalTitle">💰 6 晚住宿費用・每人分攤・額外稅金總覽</h3>
           <button type="button" class="modal-close-btn" id="closeBudgetModalBtn" aria-label="關閉視窗">✕</button>
@@ -261,7 +276,7 @@
 
     <!-- 行前／入住實戰檢核表 Modal -->
     <div class="modal-backdrop" id="checklistModal" hidden role="dialog" aria-modal="true" aria-labelledby="checklistModalTitle">
-      <div class="modal-card">
+      <div class="modal-card" tabindex="-1">
         <div class="modal-header" style="background:var(--yellow);">
           <h3 id="checklistModalTitle">✅ 入住報到＆行前實戰檢核表</h3>
           <button type="button" class="modal-close-btn" id="closeChecklistModalBtn" aria-label="關閉視窗">✕</button>
@@ -276,7 +291,7 @@
 
     <!-- 檢核表 Google 試算表自動同步設定 Modal -->
     <div class="modal-backdrop" id="cloudSyncModal" hidden role="dialog" aria-modal="true" aria-labelledby="cloudModalTitle">
-      <div class="modal-card">
+      <div class="modal-card" tabindex="-1">
         <div class="modal-header">
           <h3 id="cloudModalTitle">☁️ 行前檢核表 Google 試算表即時同步</h3>
           <button type="button" class="modal-close-btn" id="closeCloudModalBtn" aria-label="關閉視窗">✕</button>
